@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#6C5CE7"></stop>
+      <stop offset="1" stop-color="#4F46E5"></stop>
+    </linearGradient>
+
+    <!-- tiny soft inner shadow -->
+    <filter id="inset" x="-50%" y="-50%" width="200%" height="200%">
+      <feOffset dx="0" dy="1" result="off"></feOffset>
+      <feGaussianBlur in="off" stdDeviation="1.2" result="blur"></feGaussianBlur>
+      <feComposite in="blur" in2="SourceGraphic" operator="arithmetic" k2="-1" k3="1" result="inner"></feComposite>
+      <feColorMatrix in="inner" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .25 0"></feColorMatrix>
+      <feBlend in="SourceGraphic" in2="inner" mode="normal"></feBlend>
+    </filter>
+
+    <!-- pulse animation shape (static for favicon, but kept as shape) -->
+    <radialGradient id="pulse" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.95"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </radialGradient>
+  </defs>
+
+  <!-- rounded square background (works well as favicon) -->
+  <rect x="2" y="2" width="60" height="60" rx="12" ry="12" fill="url(#g)"></rect>
+
+  <!-- subtle glossy highlight -->
+  <path d="M6 10 C20 2, 44 2, 58 10 L58 6 C44 -2, 20 -2, 6 6 Z" transform="translate(0,6)" fill="#ffffff" opacity="0.06"></path>
+
+  <!-- chat bubble -->
+  <g transform="translate(8,10)" filter="url(#inset)">
+    <path d="M8 10c0-4.4 3.6-8 8-8h24c4.4 0 8 3.6 8 8v12c0 4.4-3.6 8-8 8H30l-8 6v-6H16c-4.4 0-8-3.6-8-8V10z" fill="#ffffff" opacity="0.95"></path>
+    <!-- two message dots -->
+    <circle cx="26" cy="20" r="2.8" fill="#4F46E5"></circle>
+    <circle cx="20" cy="20" r="2.8" fill="#6C5CE7"></circle>
+    <!-- realtime pulse (small) -->
+    <g transform="translate(36,14)">
+      <circle cx="0" cy="0" r="4.5" fill="url(#pulse)" opacity="0.9"></circle>
+      <circle cx="0" cy="0" r="2.2" fill="#34D399"></circle>
+    </g>
+  </g>
+</svg>
