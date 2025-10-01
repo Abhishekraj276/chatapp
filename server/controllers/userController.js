@@ -85,3 +85,28 @@ export const updateProfile =async (req,res) => {
         }
 
 }
+
+
+export const searchUsers = async (req, res) => {
+  try {
+    const { query } = req.query;
+    const userId = req.user._id;
+
+    if (!query || query.trim() === '') {
+      return res.json({ success: true, users: [] });
+    }
+
+    const users = await User.find({
+      _id: { $ne: userId },
+      $or: [
+        { fullName: { $regex: query, $options: 'i' } },
+        { email: { $regex: query, $options: 'i' } }
+      ]
+    }).select('-password');
+
+    res.json({ success: true, users });
+  } catch (error) {
+    console.log(error.message);
+    res.json({ success: false, message: error.message });
+  }
+};

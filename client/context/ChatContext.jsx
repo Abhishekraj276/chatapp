@@ -6,17 +6,51 @@ export const ChatContext = createContext();
 
 export const ChatProvider = ({ children }) => {
   const [messages, setMessages] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [existingChats, setExistingChats] = useState([]); // Renamed from 'users'
+  const [searchResults, setSearchResults] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [unseenMessages, setUnseenMessages] = useState({});
+  const [isSearching, setIsSearching] = useState(false); // Add this state
 
   const { socket, axios } = useContext(AuthContext);
 
-  const getUsers = async () => {
+  const searchUsers = async (query) => {
+    try {
+      if (!query || query.trim() === '') {
+        setSearchResults([]);
+        setIsSearching(false);
+        return;
+      }
+
+      setIsSearching(true);
+      const { data } = await axios.get(`/api/auth/search?query=${encodeURIComponent(query)}`);
+      if (data.success) {
+        setSearchResults(data.users);
+      }
+    } catch (error) {
+      toast.error(error.message);
+      setIsSearching(false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchResults([]);
+    setIsSearching(false);
+  };
+
+  const startNewChat = (user) => {
+    setSelectedUser(user);
+    setSearchResults([]);
+    setIsSearching(false);
+    getMessages(user._id);
+  };
+
+  // Rename this function to be more descriptive
+  const getExistingChats = async () => {
     try {
       const { data } = await axios.get("/api/messages/users");
       if (data.success) {
-        setUsers(data.users);
+        setExistingChats(data.users);
         setUnseenMessages(data.unseenMessages);
       }
     } catch (error) {
@@ -43,6 +77,10 @@ export const ChatProvider = ({ children }) => {
       );
       if (data.success) {
         setMessages((prevMessages) => [...prevMessages, data.newMessage]);
+        // Refresh existing chats when sending a new message
+        if (!existingChats.some(chat => chat._id === selectedUser._id)) {
+          getExistingChats();
+        }
       } else {
         toast.error(data.message);
       }
@@ -66,6 +104,8 @@ export const ChatProvider = ({ children }) => {
             ? prevUnseenMessages[newMessage.senderId] + 1
             : 1,
         }));
+        // Refresh existing chats to show new conversation
+        getExistingChats();
       }
     });
   };
@@ -81,11 +121,16 @@ export const ChatProvider = ({ children }) => {
 
   const value = {
     messages,
-    users,
+    existingChats, // Changed from 'users'
     selectedUser,
-    getUsers,
+    searchResults,
+    isSearching, // Add this
+    getUsers: getExistingChats, // Keep alias for compatibility
     getMessages,
     sendMessage,
+    searchUsers,
+    clearSearch,
+    startNewChat,
     setSelectedUser,
     unseenMessages,
     setUnseenMessages,

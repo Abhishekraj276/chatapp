@@ -6,9 +6,40 @@ import { io,userSocketMap } from "../server.js";
 export const getUsersForSidebar = async (req, res) => {
   try {
     const userId = req.user._id;
-    const filteredUsers = await User.find({ _id: { $ne: userId } }).select(
-      "-password"
-    );
+    
+    // Find distinct users you have conversations with
+    const conversationUsers = await Message.aggregate([
+      {
+        $match: {
+          $or: [
+            { senderId: userId },
+            { receiverId: userId }
+          ]
+        }
+      },
+      {
+        $project: {
+          otherUserId: {
+            $cond: {
+              if: { $eq: ["$senderId", userId] },
+              then: "$receiverId",
+              else: "$senderId"
+            }
+          }
+        }
+      },
+      {
+        $group: {
+          _id: "$otherUserId"
+        }
+      }
+    ]);
+
+    const userIDs = conversationUsers.map(item => item._id);
+    
+    const filteredUsers = await User.find({ 
+      _id: { $in: userIDs } 
+    }).select("-password");
 
     const unseenMessages = {};
     const promises = filteredUsers.map(async (user) => {
@@ -22,6 +53,7 @@ export const getUsersForSidebar = async (req, res) => {
       }
     });
     await Promise.all(promises);
+    
     res.json({ success: true, users: filteredUsers, unseenMessages });
   } catch (error) {
     console.log(error.message);

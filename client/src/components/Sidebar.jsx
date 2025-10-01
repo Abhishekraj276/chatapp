@@ -6,32 +6,45 @@ import { ChatContext } from "../../context/ChatContext";
 
 const Sidebar = () => {
   const {
-    getUsers,
-    users,
+    existingChats,
     selectedUser,
     setSelectedUser,
     unseenMessages,
     setUnseenMessages,
+    searchUsers,
+    searchResults,
+    clearSearch,
+    startNewChat,
+    isSearching,
+    getUsers,
   } = useContext(ChatContext);
 
   const { logout, onlineUsers } = useContext(AuthContext);
 
-  // FIX: input should be string, not boolean
   const [input, setInput] = useState("");
-
   const navigate = useNavigate();
 
-  const filteredUsers = input
-    ? users.filter((user) =>
-        user.fullName.toLowerCase().includes(input.toLowerCase())
-      )
-    : users;
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      searchUsers(input);
+    }, 300);
+
+    return () => clearTimeout(timeoutId);
+  }, [input]);
 
   useEffect(() => {
-    getUsers();
-  }, [onlineUsers]);
+    if (input === "") {
+      clearSearch();
+    }
+  }, [input]);
 
-  console.log("Online users:", onlineUsers);
+  useEffect(() => {
+    if (!isSearching) {
+      getUsers();
+    }
+  }, [onlineUsers, isSearching]);
+
+  const displayUsers = isSearching ? searchResults : existingChats;
 
   return (
     <div
@@ -39,10 +52,13 @@ const Sidebar = () => {
         selectedUser ? "max-md:hidden" : ""
       }`}
     >
- 
       <div className="pb-5">
         <div className="flex justify-between items-center">
-          <img src={assets.logo} alt="logo" className="max-w-40" />
+          <div className="flex items-center gap-2 bg-gradient-to-r from-violet-500 to-purple-600 px-4 py-3 rounded-xl">
+            <span className="text-xl">💬</span>
+            <h1 className="text-xl font-bold text-white">ChatBox</h1>
+
+          </div>
           <div className="relative py-2 group">
             <img
               src={assets.menu_icon}
@@ -71,48 +87,94 @@ const Sidebar = () => {
             value={input}
             type="text"
             className="bg-transparent border-none outline-none text-white text-xs placeholder-[#c8c8c8] flex-1"
-            placeholder="Search User"
+            placeholder={
+              isSearching ? "Search users..." : "Search or start new chat"
+            }
           />
+          {input && (
+            <button
+              onClick={() => {
+                setInput("");
+                clearSearch();
+              }}
+              className="text-gray-400 hover:text-white text-sm"
+            >
+              ✕
+            </button>
+          )}
         </div>
       </div>
 
       <div className="flex flex-col">
-        {filteredUsers.map((user, index) => (
+        {isSearching && input && (
+          <div className="text-xs text-gray-400 mb-2 px-4">
+            {searchResults.length > 0
+              ? `Search results (${searchResults.length})`
+              : `No users found for "${input}"`}
+          </div>
+        )}
+
+        {!isSearching && existingChats.length > 0 && (
+          <div className="text-xs text-gray-400 mb-2 px-4">
+            Your chats ({existingChats.length})
+          </div>
+        )}
+
+        {!isSearching && existingChats.length === 0 && input === "" && (
+          <div className="text-center text-gray-400 mt-8 p-4">
+            <p className="text-sm">No conversations yet</p>
+            <p className="text-xs mt-2">Search for users to start chatting</p>
+          </div>
+        )}
+
+        {displayUsers.map((user, index) => (
           <div
             onClick={() => {
-              setSelectedUser(user);
-
-              setUnseenMessages((prev) => ({
-                ...prev,
-                [user._id]: 0,
-              }));
+              if (isSearching) {
+                startNewChat(user);
+                setInput("");
+              } else {
+                setSelectedUser(user);
+                setUnseenMessages((prev) => ({
+                  ...prev,
+                  [user._id]: 0,
+                }));
+              }
             }}
-            key={index}
+            key={user._id}
             className={`relative flex items-center gap-2 p-2 pl-4 rounded cursor-pointer max-sm:text-sm ${
               selectedUser?._id === user._id && "bg-[#282142]/50"
-            }`}
+            } ${isSearching ? "hover:bg-[#282142]/30" : ""}`}
           >
-     
             <img
               src={user?.profilePic || assets.avatar_icon}
               alt=""
               className="w-[35px] aspect-[1/1] rounded-full"
             />
 
-       
-            <div className="flex flex-col leading">
-              <p>{user.fullName}</p>
-              {onlineUsers.includes(user._id) ? (
-                <span className="text-green-400 text-xs">online</span>
+            <div className="flex flex-col leading flex-1">
+              <p className="font-medium">{user.fullName}</p>
+              {!isSearching ? (
+                onlineUsers.includes(user._id) ? (
+                  <span className="text-green-400 text-xs">online</span>
+                ) : (
+                  <span className="text-neutral-400 text-xs">offline</span>
+                )
               ) : (
-                <span className="text-neutral-400 text-xs">offline</span>
+                <span className="text-neutral-400 text-xs">{user.email}</span>
               )}
             </div>
 
-            {unseenMessages[user._id] > 0 && (
-              <p className="absolute top-4 right-4 text-xs h-5 w-5 flex justify-center items-center rounded-full bg-violet-500/50">
+            {!isSearching && unseenMessages[user._id] > 0 && (
+              <div className="flex items-center justify-center min-w-5 h-5 rounded-full bg-violet-500 text-white text-xs">
                 {unseenMessages[user._id]}
-              </p>
+              </div>
+            )}
+
+            {isSearching && (
+              <div className="text-xs text-violet-400 bg-violet-400/10 px-2 py-1 rounded">
+                New chat
+              </div>
             )}
           </div>
         ))}
